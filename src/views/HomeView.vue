@@ -4,6 +4,8 @@ import ProcurementRequestTable from '@/components/ProcurementRequestTable.vue'
 
 <template>
   <main>
-    <ProcurementRequestTable />
+    <div class="container">
+      <ProcurementRequestTable />
+    </div>
   </main>
 </template>

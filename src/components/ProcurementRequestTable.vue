@@ -10,7 +10,7 @@
 					<th>Commodity Group</th>
 					<th class="numeric">Total Cost</th>
 					<th>Department</th>
-					<th>Status</th> <!-- Added status column -->
+					<th>Status</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -27,10 +27,24 @@
 					<td>{{ row.commodity_group }}</td>
 					<td class="numeric">{{ formatCurrency(row.total_cost) }}</td>
 					<td>{{ row.department }}</td>
-					<td>{{ row.status }}</td> <!-- Added status cell -->
+					<td>
+						<span
+							:class="{
+								'badge bg-success': row.status === 'Closed',
+								'badge bg-warning text-dark': row.status === 'In Progress',
+								'badge bg-primary': row.status === 'Open'
+							}"
+						>
+							{{ row.status }}
+						</span>
+					</td>
 				</tr>
 			</tbody>
 		</table>
+		<div v-if="loading" class="text-center py-4">
+			<div class="spinner-border text-primary" role="status"></div>
+		</div>
+		<div v-if="error" class="alert alert-danger mt-3">{{ error }}</div>
 	</div>
  </template>
 
