@@ -1,35 +1,78 @@
-# askLio-frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+# askLio Frontend
 
-## Recommended IDE Setup
+A modern procurement request management frontend built with **Vue 3** and **Vite**. This application allows users to create, view, update, filter, and delete procurement requests, with advanced features like PDF-based auto-fill and AI-powered commodity group classification.
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Features
 
-## Customize configuration
+- **Create, View, Update, Delete Procurement Requests**
+- **Dynamic Order Lines**: Add/remove multiple order lines per request
+- **Auto-Fill from PDF**: Upload a PDF to extract and pre-fill request data
+- **Filtering**: Filter requests by status, vendor, department, commodity group, title, and VAT ID
+- **Bootstrap Styling**: Responsive, user-friendly UI
+- **AI Commodity Grouping**: Commodity group is automatically assigned by backend AI
+- **FastAPI Backend Integration**: Connects to a FastAPI backend via REST API
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## Getting Started
 
-## Project Setup
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (v16+ recommended)
+- [npm](https://www.npmjs.com/)
+
+### Installation
 
 ```sh
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+### Development
+
+Start the development server with hot reload:
 
 ```sh
 npm run dev
 ```
 
-### Compile and Minify for Production
+### Production Build
+
+Compile and minify for production:
 
 ```sh
 npm run build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+### Linting
+
+Check code quality with ESLint:
 
 ```sh
 npm run lint
 ```
+
+## Usage
+
+- **Home**: View and filter all procurement requests
+- **Create Request**: Fill out the form or upload a PDF to auto-fill fields
+- **Update Request**: Edit existing requests
+- **Delete Request**: Remove requests with confirmation
+- **Filter**: Use the filter bar to quickly find requests by key fields
+
+## API Endpoints
+
+The frontend expects a FastAPI backend running at `http://localhost:8000` with endpoints:
+
+- `GET /requests` — List all requests
+- `GET /requests/{id}` — Get request details
+- `POST /requests` — Create a new request
+- `PUT /requests/{id}` — Update a request
+- `DELETE /requests/{id}` — Delete a request
+- `POST /extract-pdf` — Extract request data from a PDF
+
+## PDF Auto-Fill
+
+To auto-fill a request, select a PDF file and click **Auto-Fill from PDF**. The file is sent to the backend, which returns extracted data to populate the form.
+
+## Commodity Group
+
+Commodity group is assigned automatically by the backend AI and is not editable in the form.
