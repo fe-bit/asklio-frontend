@@ -1,9 +1,49 @@
 <template>
 	<div class="procurement-request-table">
+		<!-- Filter Controls -->
+		<div class="row mb-3">
+			<div class="col-md-2">
+				<label class="form-label">Status</label>
+				<select v-model="filters.status" class="form-select">
+					<option value="">All</option>
+					<option value="Open">Open</option>
+					<option value="In Progress">In Progress</option>
+					<option value="Closed">Closed</option>
+				</select>
+			</div>
+			<div class="col-md-2">
+				<label class="form-label">Vendor</label>
+				<select v-model="filters.vendor_name" class="form-select">
+					<option value="">All</option>
+					<option v-for="vendor in uniqueVendors" :key="vendor" :value="vendor">{{ vendor }}</option>
+				</select>
+			</div>
+			<div class="col-md-2">
+				<label class="form-label">Commodity Group</label>
+				<select v-model="filters.commodity_group" class="form-select">
+					<option value="">All</option>
+					<option v-for="group in uniqueCommodityGroups" :key="group" :value="group">{{ group }}</option>
+				</select>
+			</div>
+			<div class="col-md-2">
+				<label class="form-label">Department</label>
+				<select v-model="filters.department" class="form-select">
+					<option value="">All</option>
+					<option v-for="dept in uniqueDepartments" :key="dept" :value="dept">{{ dept }}</option>
+				</select>
+			</div>
+			<div class="col-md-2">
+				<label class="form-label">Title</label>
+				<input v-model="filters.title" class="form-control" placeholder="Contains..." />
+			</div>
+			<div class="col-md-2">
+				<label class="form-label">VAT ID</label>
+				<input v-model="filters.vat_id" class="form-control" placeholder="Contains..." />
+			</div>
+		</div>
 		<table class="table table-hover">
 			<thead>
 				<tr>
-					<th>Requestor</th>
 					<th>Title</th>
 					<th>Vendor</th>
 					<th>VAT ID</th>
@@ -15,12 +55,11 @@
 			</thead>
 			<tbody>
 				<tr
-					v-for="(row, idx) in rows"
+					v-for="(row, idx) in filteredRows"
 					:key="row.id || idx"
 					@click="goToDetail(row.id)"
 					style="cursor:pointer"
 				>
-					<td>{{ row.requestor_name }}</td>
 					<td>{{ row.title }}</td>
 					<td>{{ row.vendor_name }}</td>
 					<td>{{ row.vat_id }}</td>
@@ -72,12 +111,43 @@ export default {
 			requests: [],
 			loading: false,
 			error: null,
+			filters: {
+				status: '',
+				vendor_name: '',
+				title: '',
+				vat_id: '',
+				commodity_group: '',
+				department: '',
+			},
 		};
 	},
 	computed: {
 		rows() {
 			// Use fetched requests if available, otherwise fallback to props
 			return this.requests.length ? this.requests : this.items;
+		},
+		uniqueVendors() {
+			const vendors = this.rows.map(r => r.vendor_name).filter(Boolean);
+			return [...new Set(vendors)];
+		},
+		uniqueCommodityGroups() {
+			const groups = this.rows.map(r => r.commodity_group?.group || '').filter(Boolean);
+			return [...new Set(groups)];
+		},
+		uniqueDepartments() {
+			const depts = this.rows.map(r => r.department).filter(Boolean);
+			return [...new Set(depts)];
+		},
+		filteredRows() {
+			return this.rows.filter(row => {
+				const statusMatch = !this.filters.status || row.status === this.filters.status;
+				const vendorMatch = !this.filters.vendor_name || row.vendor_name === this.filters.vendor_name;
+				const groupMatch = !this.filters.commodity_group || (row.commodity_group?.group === this.filters.commodity_group);
+				const deptMatch = !this.filters.department || row.department === this.filters.department;
+				const titleMatch = !this.filters.title || (row.title && row.title.toLowerCase().includes(this.filters.title.toLowerCase()));
+				const vatMatch = !this.filters.vat_id || (row.vat_id && row.vat_id.toLowerCase().includes(this.filters.vat_id.toLowerCase()));
+				return statusMatch && vendorMatch && groupMatch && deptMatch && titleMatch && vatMatch;
+			});
 		},
 	},
 	methods: {
