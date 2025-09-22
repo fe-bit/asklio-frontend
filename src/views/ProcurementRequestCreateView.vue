@@ -44,7 +44,7 @@ function totalCost() {
   return order_lines.value.reduce((sum, line) => sum + Number(line.total_price), 0);
 }
 
-function handleSubmit() {
+async function handleSubmit() {
   const request = {
     requestor_name: requestor_name.value,
     title: title.value,
@@ -54,10 +54,21 @@ function handleSubmit() {
     department: department.value,
     order_lines: order_lines.value,
     total_cost: totalCost(),
+    status: 'Open', // or allow selection if needed
   };
-  // Replace with API call or state update
-  console.log('Created request:', request);
-  router.push({ name: 'home' });
+  try {
+    const response = await fetch('http://localhost:8000/requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+    if (!response.ok) throw new Error('Failed to create request');
+    const data = await response.json();
+    router.push({ name: 'DetailView', params: { id: data.id } });
+  } catch (err) {
+    console.error(err);
+    // Optionally show error to user
+  }
 }
 </script>
 

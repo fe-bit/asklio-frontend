@@ -10,6 +10,7 @@
 					<th>Commodity Group</th>
 					<th class="numeric">Total Cost</th>
 					<th>Department</th>
+					<th>Status</th> <!-- Added status column -->
 				</tr>
 			</thead>
 			<tbody>
@@ -26,6 +27,7 @@
 					<td>{{ row.commodity_group }}</td>
 					<td class="numeric">{{ formatCurrency(row.total_cost) }}</td>
 					<td>{{ row.department }}</td>
+					<td>{{ row.status }}</td> <!-- Added status cell -->
 				</tr>
 			</tbody>
 		</table>
@@ -53,47 +55,32 @@ export default {
 	},
 	data() {
 		return {
-			// Fallback mock data until props are wired in
-			mockData: [
-				{
-					id: 1,
-					requestor_name: 'Alice Johnson',
-					title: 'Laptop Purchase',
-					vendor_name: 'TechWorld Inc.',
-					vat_id: 'DE123456789',
-					commodity_group: 'IT Equipment',
-					total_cost: 1899.99,
-					department: 'Engineering',
-				},
-				{
-					id: 2,
-					requestor_name: 'Bob Smith',
-					title: 'Office Chairs',
-					vendor_name: 'Comfort Seating',
-					vat_id: 'GB987654321',
-					commodity_group: 'Office Supplies',
-					total_cost: 1250.0,
-					department: 'Facilities',
-				},
-				{
-					id: 3,
-					requestor_name: 'Carol Lee',
-					title: 'Cloud Subscription',
-					vendor_name: 'CloudCo',
-					vat_id: 'US55-778899',
-					commodity_group: 'Software',
-					total_cost: 499.5,
-					department: 'IT',
-				},
-			],
+			requests: [],
+			loading: false,
+			error: null,
 		};
 	},
 	computed: {
 		rows() {
-			return this.items && this.items.length ? this.items : this.mockData;
+			// Use fetched requests if available, otherwise fallback to props
+			return this.requests.length ? this.requests : this.items;
 		},
 	},
 	methods: {
+		async fetchRequests() {
+			this.loading = true;
+			this.error = null;
+			try {
+				const response = await fetch('http://localhost:8000/requests');
+				if (!response.ok) throw new Error('Failed to fetch');
+				const data = await response.json();
+				this.requests = data;
+			} catch (err) {
+				this.error = err.message;
+			} finally {
+				this.loading = false;
+			}
+		},
 		formatCurrency(value) {
 			const n = Number(value);
 			if (Number.isNaN(n)) return value;
@@ -114,6 +101,9 @@ export default {
 				this.$router.push({ name: 'DetailView', params: { id } });
 			}
 		},
+	},
+	mounted() {
+		this.fetchRequests();
 	},
 };
 </script>

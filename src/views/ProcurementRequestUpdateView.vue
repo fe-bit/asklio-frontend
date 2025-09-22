@@ -1,72 +1,14 @@
 <script setup>
-import { ref, computed, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
 const router = useRouter();
 const requestId = route.params.id;
 
-// Mock data for demonstration (replace with API call in production)
-const mockRequests = [
-  {
-    id: 1,
-    requestor_name: 'Alice Johnson',
-    title: 'Laptop Purchase',
-    vendor_name: 'TechWorld Inc.',
-    vat_id: 'DE123456789',
-    commodity_group: 'IT Equipment',
-    department: 'Engineering',
-    order_lines: [
-      {
-        position_description: 'Dell XPS 13',
-        unit_price: 950,
-        amount: 2,
-        unit: 'pcs',
-        total_price: 1900,
-      },
-    ],
-    total_cost: 1900,
-  },
-  {
-    id: 2,
-    requestor_name: 'Bob Smith',
-    title: 'Office Chairs',
-    vendor_name: 'Comfort Seating',
-    vat_id: 'GB987654321',
-    commodity_group: 'Office Supplies',
-    department: 'Facilities',
-    order_lines: [
-      {
-        position_description: 'Ergonomic Chair',
-        unit_price: 250,
-        amount: 5,
-        unit: 'pcs',
-        total_price: 1250,
-      },
-    ],
-    total_cost: 1250,
-  },
-];
-
 const request = ref(null);
-
-watch(
-  () => requestId,
-  () => {
-    request.value = mockRequests.find(r => String(r.id) === String(requestId));
-    if (request.value) {
-      // Deep clone to avoid mutating mock data
-      requestor_name.value = request.value.requestor_name;
-      title.value = request.value.title;
-      vendor_name.value = request.value.vendor_name;
-      vat_id.value = request.value.vat_id;
-      commodity_group.value = request.value.commodity_group;
-      department.value = request.value.department;
-      order_lines.value = request.value.order_lines.map(line => ({ ...line }));
-    }
-  },
-  { immediate: true }
-);
+const loading = ref(false);
+const error = ref(null);
 
 const requestor_name = ref('');
 const title = ref('');
@@ -74,6 +16,7 @@ const vendor_name = ref('');
 const vat_id = ref('');
 const commodity_group = ref('');
 const department = ref('');
+const status = ref('Open');
 const order_lines = ref([
   {
     position_description: '',
@@ -83,6 +26,45 @@ const order_lines = ref([
     total_price: 0,
   },
 ]);
+
+const statusOptions = [
+  "Open",
+  "In Progress",
+  "Closed"
+];
+
+async function fetchRequest(id) {
+  loading.value = true;
+  error.value = null;
+  try {
+    const response = await fetch(`http://localhost:8000/requests/${id}`);
+    if (!response.ok) throw new Error('Failed to fetch');
+    const data = await response.json();
+    request.value = data;
+    // Prefill form fields
+    requestor_name.value = data.requestor_name;
+    title.value = data.title;
+    vendor_name.value = data.vendor_name;
+    vat_id.value = data.vat_id;
+    commodity_group.value = data.commodity_group;
+    department.value = data.department;
+    status.value = data.status || "Open";
+    order_lines.value = data.order_lines.map(line => ({ ...line }));
+  } catch (err) {
+    error.value = err.message;
+    request.value = null;
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(
+  () => route.params.id,
+  (id) => {
+    if (id) fetchRequest(id);
+  },
+  { immediate: true }
+);
 
 function addOrderLine() {
   order_lines.value.push({
@@ -108,26 +90,42 @@ function totalCost() {
   return order_lines.value.reduce((sum, line) => sum + Number(line.total_price), 0);
 }
 
-function handleSubmit() {
+async function handleSubmit() {
   const updatedRequest = {
-    id: requestId,
     requestor_name: requestor_name.value,
     title: title.value,
     vendor_name: vendor_name.value,
     vat_id: vat_id.value,
     commodity_group: commodity_group.value,
     department: department.value,
+    status: status.value,
     order_lines: order_lines.value,
     total_cost: totalCost(),
   };
-  // Replace with API update call
-  console.log('Updated request:', updatedRequest);
-  router.push({ name: 'DetailView', params: { id: requestId } });
+  try {
+    const response = await fetch(`http://localhost:8000/requests/${requestId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedRequest),
+    });
+    if (!response.ok) throw new Error('Failed to update');
+    await response.json();
+    router.push({ name: 'DetailView', params: { id: requestId } });
+  } catch (err) {
+    error.value = err.message;
+  }
 }
 </script>
 
 <template>
-  <main v-if="request">
+  <main v-if="loading">
+    <p>Loading...</p>
+  </main>
+  <main v-else-if="error">
+    <h1>Error</h1>
+    <p>{{ error }}</p>
+  </main>
+  <main v-else-if="request">
     <h1>Update Procurement Request</h1>
     <form @submit.prevent="handleSubmit">
       <div>
@@ -154,6 +152,12 @@ function handleSubmit() {
         <label>Department</label>
         <input v-model="department" required />
       </div>
+      <div>
+        <label>Status</label>
+        <select v-model="status" required>
+          <option v-for="opt in statusOptions" :key="opt" :value="opt">{{ opt }}</option>
+        </select>
+      </div>
       <h2>Order Lines</h2>
       <table class="table table-bordered">
         <thead>
@@ -172,7 +176,14 @@ function handleSubmit() {
               <input v-model="line.position_description" required />
             </td>
             <td>
-              <input type="number" v-model.number="line.unit_price" min="0" required @input="updateTotalPrice(line)" />
+              <input
+                type="number"
+                v-model.number="line.unit_price"
+                min="0"
+                step="any"
+                required
+                @input="updateTotalPrice(line)"
+              />
             </td>
             <td>
               <input type="number" v-model.number="line.amount" min="1" required @input="updateTotalPrice(line)" />
@@ -181,7 +192,7 @@ function handleSubmit() {
               <input v-model="line.unit" required />
             </td>
             <td>
-              <input type="number" :value="line.total_price" readonly />
+              <input type="text" :value="line.total_price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" readonly />
             </td>
             <td>
               <button type="button" @click="removeOrderLine(idx)" :disabled="order_lines.length === 1">Remove</button>
@@ -191,7 +202,7 @@ function handleSubmit() {
       </table>
       <button type="button" @click="addOrderLine">Add Order Line</button>
       <div>
-        <strong>Total Cost:</strong> {{ totalCost().toFixed(2) }}
+        <strong>Total Cost:</strong> {{ totalCost().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
       </div>
       <button type="submit">Update Request</button>
     </form>
