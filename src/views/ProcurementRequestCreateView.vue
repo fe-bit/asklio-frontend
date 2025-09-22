@@ -20,6 +20,9 @@ const order_lines = ref([
 ]);
 
 const selectedFile = ref(null);
+const loadingAutofill = ref(false);
+const loadingCreate = ref(false);
+const error = ref('');
 
 function handleFileChange(event) {
   selectedFile.value = event.target.files[0];
@@ -30,7 +33,8 @@ async function autofillFromPDF() {
     alert('Please select a PDF file first.');
     return;
   }
-  // Send PDF to backend for extraction
+  loadingAutofill.value = true;
+  error.value = '';
   const formData = new FormData();
   formData.append('file', selectedFile.value);
 
@@ -41,7 +45,6 @@ async function autofillFromPDF() {
     });
     if (!response.ok) throw new Error('Failed to extract PDF');
     const data = await response.json();
-    // Fill form fields with extracted data
     requestor_name.value = data.requestor_name || '';
     title.value = data.title || '';
     vendor_name.value = data.vendor_name || '';
@@ -63,7 +66,9 @@ async function autofillFromPDF() {
           total_price: 0,
         }];
   } catch (err) {
-    alert(err.message);
+    error.value = err.message;
+  } finally {
+    loadingAutofill.value = false;
   }
 }
 
@@ -92,6 +97,8 @@ function totalCost() {
 }
 
 async function handleSubmit() {
+  loadingCreate.value = true;
+  error.value = '';
   const request = {
     requestor_name: requestor_name.value,
     title: title.value,
@@ -112,7 +119,9 @@ async function handleSubmit() {
     const data = await response.json();
     router.push({ name: 'DetailView', params: { id: data.id } });
   } catch (err) {
-    console.error(err);
+    error.value = err.message;
+  } finally {
+    loadingCreate.value = false;
   }
 }
 </script>
@@ -125,34 +134,39 @@ async function handleSubmit() {
       <div class="mb-3">
         <label class="form-label">Select PDF to Auto-Fill</label>
         <input type="file" accept="application/pdf" @change="handleFileChange" class="form-control" />
-        <button type="button" @click="autofillFromPDF" class="btn btn-outline-secondary mt-2">
+        <button type="button" @click="autofillFromPDF" class="btn btn-outline-secondary mt-2" :disabled="loadingAutofill || loadingCreate">
           <i class="bi bi-file-earmark-pdf"></i> Auto-Fill from PDF
         </button>
+        <div v-if="loadingAutofill" class="mt-2 text-center">
+          <div class="spinner-border text-primary" role="status"></div>
+          <div class="mt-2">Extracting information from PDF...</div>
+        </div>
       </div>
+      <div v-if="error" class="alert alert-danger">{{ error }}</div>
       <div class="row mb-3">
         <div class="col-md-6 mb-3">
           <label class="form-label">Requestor Name</label>
-          <input v-model="requestor_name" required class="form-control" />
+          <input v-model="requestor_name" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
         </div>
         <div class="col-md-6 mb-3">
           <label class="form-label">Department</label>
-          <input v-model="department" required class="form-control" />
+          <input v-model="department" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
         </div>
       </div>
       <div class="row mb-3">
         <div class="col-md-6 mb-3">
           <label class="form-label">Title/Short Description</label>
-          <input v-model="title" required class="form-control" />
+          <input v-model="title" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
         </div>
       </div>
       <div class="row mb-3">
         <div class="col-md-6 mb-3">
           <label class="form-label">Vendor Name</label>
-          <input v-model="vendor_name" required class="form-control" />
+          <input v-model="vendor_name" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
         </div>
         <div class="col-md-6 mb-3">
           <label class="form-label">VAT ID</label>
-          <input v-model="vat_id" required class="form-control" />
+          <input v-model="vat_id" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
         </div>
       </div>
       <h2 class="mt-4">Order Lines</h2>
@@ -170,34 +184,42 @@ async function handleSubmit() {
         <tbody>
           <tr v-for="(line, idx) in order_lines" :key="idx">
             <td>
-              <input v-model="line.position_description" required class="form-control" />
+              <input v-model="line.position_description" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
             </td>
             <td>
-              <input type="number" v-model.number="line.unit_price" min="0" step="any" required class="form-control" @input="updateTotalPrice(line)" />
+              <input type="number" v-model.number="line.unit_price" min="0" step="any" required class="form-control" @input="updateTotalPrice(line)" :disabled="loadingAutofill || loadingCreate" />
             </td>
             <td>
-              <input type="number" v-model.number="line.amount" min="1" required class="form-control" @input="updateTotalPrice(line)" />
+              <input type="number" v-model.number="line.amount" min="1" required class="form-control" @input="updateTotalPrice(line)" :disabled="loadingAutofill || loadingCreate" />
             </td>
             <td>
-              <input v-model="line.unit" required class="form-control" />
+              <input v-model="line.unit" required class="form-control" :disabled="loadingAutofill || loadingCreate" />
             </td>
             <td>
               <input type="text" :value="line.total_price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })" readonly class="form-control-plaintext" />
             </td>
             <td>
-              <button type="button" @click="removeOrderLine(idx)" :disabled="order_lines.length === 1" class="btn btn-outline-danger btn-sm">Remove</button>
+              <button type="button" @click="removeOrderLine(idx)" :disabled="order_lines.length === 1 || loadingAutofill || loadingCreate" class="btn btn-outline-danger btn-sm">Remove</button>
             </td>
           </tr>
         </tbody>
       </table>
       <div class="mb-3">
-        <button type="button" @click="addOrderLine" class="btn btn-outline-primary">Add Order Line</button>
+        <button type="button" @click="addOrderLine" class="btn btn-outline-primary" :disabled="loadingAutofill || loadingCreate">Add Order Line</button>
       </div>
       <div class="mb-4">
         <strong>Total Cost:</strong>
         <span class="ms-2">{{ totalCost().toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</span>
       </div>
-      <button type="submit" class="btn btn-success">Create Request</button>
+      <button type="submit" class="btn btn-success" :disabled="loadingAutofill || loadingCreate">
+        <span v-if="loadingCreate">
+          <span class="spinner-border spinner-border-sm" role="status"></span>
+          Creating...
+        </span>
+        <span v-else>
+          Create Request
+        </span>
+      </button>
     </form>
   </main>
 </template>

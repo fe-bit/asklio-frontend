@@ -90,6 +90,7 @@ function totalCost() {
 
 async function handleSubmit() {
   const updatedRequest = {
+    id: Number(requestId), // Add this line if required in body
     requestor_name: requestor_name.value,
     title: title.value,
     vendor_name: vendor_name.value,
