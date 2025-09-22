@@ -8,7 +8,6 @@ const requestor_name = ref('');
 const title = ref('');
 const vendor_name = ref('');
 const vat_id = ref('');
-const commodity_group = ref('');
 const department = ref('');
 const order_lines = ref([
   {
@@ -47,7 +46,6 @@ async function autofillFromPDF() {
     title.value = data.title || '';
     vendor_name.value = data.vendor_name || '';
     vat_id.value = data.vat_id || '';
-    commodity_group.value = data.commodity_group || '';
     department.value = data.department || '';
     order_lines.value = Array.isArray(data.order_lines) && data.order_lines.length
       ? data.order_lines.map(line => ({
@@ -99,7 +97,6 @@ async function handleSubmit() {
     title: title.value,
     vendor_name: vendor_name.value,
     vat_id: vat_id.value,
-    commodity_group: commodity_group.value,
     department: department.value,
     order_lines: order_lines.value,
     total_cost: totalCost(),
@@ -146,10 +143,6 @@ async function handleSubmit() {
         <div class="col-md-6 mb-3">
           <label class="form-label">Title/Short Description</label>
           <input v-model="title" required class="form-control" />
-        </div>
-        <div class="col-md-6 mb-3">
-          <label class="form-label">Commodity Group</label>
-          <input v-model="commodity_group" required class="form-control" />
         </div>
       </div>
       <div class="row mb-3">

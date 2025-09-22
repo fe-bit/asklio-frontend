@@ -14,7 +14,6 @@ const requestor_name = ref('');
 const title = ref('');
 const vendor_name = ref('');
 const vat_id = ref('');
-const commodity_group = ref('');
 const department = ref('');
 const status = ref('Open');
 const order_lines = ref([
@@ -46,7 +45,6 @@ async function fetchRequest(id) {
     title.value = data.title;
     vendor_name.value = data.vendor_name;
     vat_id.value = data.vat_id;
-    commodity_group.value = data.commodity_group;
     department.value = data.department;
     status.value = data.status || "Open";
     order_lines.value = data.order_lines.map(line => ({ ...line }));
@@ -96,7 +94,6 @@ async function handleSubmit() {
     title: title.value,
     vendor_name: vendor_name.value,
     vat_id: vat_id.value,
-    commodity_group: commodity_group.value,
     department: department.value,
     status: status.value,
     order_lines: order_lines.value,
@@ -146,8 +143,10 @@ async function handleSubmit() {
             <input v-model="title" required class="form-control" />
           </div>
           <div class="col-md-6 mb-3">
-            <label class="form-label">Commodity Group</label>
-            <input v-model="commodity_group" required class="form-control" />
+            <label class="form-label">Status</label>
+            <select v-model="status" required class="form-select">
+              <option v-for="opt in statusOptions" :key="opt" :value="opt">{{ opt }}</option>
+            </select>
           </div>
         </div>
         <div class="row mb-3">
@@ -159,12 +158,6 @@ async function handleSubmit() {
             <label class="form-label">VAT ID</label>
             <input v-model="vat_id" required class="form-control" />
           </div>
-        </div>
-        <div class="mb-3">
-          <label class="form-label">Status</label>
-          <select v-model="status" required class="form-select">
-            <option v-for="opt in statusOptions" :key="opt" :value="opt">{{ opt }}</option>
-          </select>
         </div>
         <h2 class="mt-4">Order Lines</h2>
         <table class="table table-bordered align-middle">
