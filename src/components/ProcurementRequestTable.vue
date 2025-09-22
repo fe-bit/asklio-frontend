@@ -24,7 +24,7 @@
 					<td>{{ row.title }}</td>
 					<td>{{ row.vendor_name }}</td>
 					<td>{{ row.vat_id }}</td>
-					<td>{{ row.commodity_group }}</td>
+					<td>{{ row.commodity_group.group }}</td>
 					<td class="numeric">{{ formatCurrency(row.total_cost) }}</td>
 					<td>{{ row.department }}</td>
 					<td>

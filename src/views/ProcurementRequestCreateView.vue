@@ -20,6 +20,55 @@ const order_lines = ref([
   },
 ]);
 
+const selectedFile = ref(null);
+
+function handleFileChange(event) {
+  selectedFile.value = event.target.files[0];
+}
+
+async function autofillFromPDF() {
+  if (!selectedFile.value) {
+    alert('Please select a PDF file first.');
+    return;
+  }
+  // Send PDF to backend for extraction
+  const formData = new FormData();
+  formData.append('file', selectedFile.value);
+
+  try {
+    const response = await fetch('http://localhost:8000/extract-pdf', {
+      method: 'POST',
+      body: formData,
+    });
+    if (!response.ok) throw new Error('Failed to extract PDF');
+    const data = await response.json();
+    // Fill form fields with extracted data
+    requestor_name.value = data.requestor_name || '';
+    title.value = data.title || '';
+    vendor_name.value = data.vendor_name || '';
+    vat_id.value = data.vat_id || '';
+    commodity_group.value = data.commodity_group || '';
+    department.value = data.department || '';
+    order_lines.value = Array.isArray(data.order_lines) && data.order_lines.length
+      ? data.order_lines.map(line => ({
+          position_description: line.position_description || '',
+          unit_price: line.unit_price || 0,
+          amount: line.amount || 1,
+          unit: line.unit || '',
+          total_price: line.total_price || 0,
+        }))
+      : [{
+          position_description: '',
+          unit_price: 0,
+          amount: 1,
+          unit: '',
+          total_price: 0,
+        }];
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
 function addOrderLine() {
   order_lines.value.push({
     position_description: '',
@@ -54,7 +103,7 @@ async function handleSubmit() {
     department: department.value,
     order_lines: order_lines.value,
     total_cost: totalCost(),
-    status: 'Open', // or allow selection if needed
+    status: 'Open',
   };
   try {
     const response = await fetch('http://localhost:8000/requests', {
@@ -67,7 +116,6 @@ async function handleSubmit() {
     router.push({ name: 'DetailView', params: { id: data.id } });
   } catch (err) {
     console.error(err);
-    // Optionally show error to user
   }
 }
 </script>
@@ -76,6 +124,14 @@ async function handleSubmit() {
   <main class="container py-4">
     <h1 class="mb-4">Create Procurement Request</h1>
     <form @submit.prevent="handleSubmit" class="needs-validation" novalidate>
+      <!-- PDF Upload and Auto-Fill -->
+      <div class="mb-3">
+        <label class="form-label">Select PDF to Auto-Fill</label>
+        <input type="file" accept="application/pdf" @change="handleFileChange" class="form-control" />
+        <button type="button" @click="autofillFromPDF" class="btn btn-outline-secondary mt-2">
+          <i class="bi bi-file-earmark-pdf"></i> Auto-Fill from PDF
+        </button>
+      </div>
       <div class="row mb-3">
         <div class="col-md-6 mb-3">
           <label class="form-label">Requestor Name</label>

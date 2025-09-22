@@ -94,7 +94,7 @@ async function handleDelete() {
               </tr>
               <tr>
                 <th scope="row">Commodity Group</th>
-                <td>{{ request.commodity_group }}</td>
+                <td>{{ request.commodity_group.group }}</td>
               </tr>
               <tr>
                 <th scope="row">Department</th>
