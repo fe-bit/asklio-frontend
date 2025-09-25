@@ -1,7 +1,7 @@
 <template>
 	<div class="procurement-request-table">
 		<!-- Filter Controls -->
-		<div class="row mb-3">
+		<div class="row mb-3 mx-0">
 			<div class="col-md-2">
 				<label class="form-label">Status</label>
 				<select v-model="filters.status" class="form-select">
